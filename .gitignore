@@ -3,6 +3,7 @@ HelloWorld.xcodeproj/
 HelloWorld/Info.plist
 
 # Xcode build artifacts
+build/
 DerivedData/
 *.xcuserstate
 xcuserdata/

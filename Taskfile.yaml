@@ -11,25 +11,31 @@ tasks:
     desc: Build for the iOS Simulator (generates the project first)
     cmds:
       - task: generate
-      - xcodebuild -project HelloWorld.xcodeproj -scheme HelloWorld -destination 'generic/platform=iOS Simulator' build
+      - xcodebuild -project HelloWorld.xcodeproj -scheme HelloWorld -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
 
   run:
     desc: Build, boot a Simulator, install and launch the app
     cmds:
       - task: generate
-      - xcodebuild -project HelloWorld.xcodeproj -scheme HelloWorld -destination 'platform=iOS Simulator,name=iPhone 17' build
+      # First available iOS simulator, not a hardcoded device name — the
+      # exact model list depends on the installed Xcode/runtime version.
       - |
-        SIM_ID=$(xcrun simctl list devices -j | python3 -c "
+        SIM_ID=$(xcrun simctl list devices available -j | python3 -c "
         import sys, json
         devices = json.load(sys.stdin)['devices']
-        for runtime in devices.values():
-            for d in runtime:
-                if d['name'] == 'iPhone 17':
-                    print(d['udid']); sys.exit()
+        for runtime, ds in devices.items():
+            if 'iOS' not in runtime:
+                continue
+            for d in ds:
+                print(d['udid']); sys.exit()
+        print('', file=sys.stderr); sys.exit('no available iOS simulator found — open Xcode once to install a runtime')
         ")
+        echo "Using simulator: $SIM_ID"
+        xcodebuild -project HelloWorld.xcodeproj -scheme HelloWorld \
+          -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath build build
         xcrun simctl boot "$SIM_ID" 2>/dev/null || true
         open -a Simulator
-        xcrun simctl install "$SIM_ID" "$(find ~/Library/Developer/Xcode/DerivedData -name HelloWorld.app -path '*Debug-iphonesimulator*' | head -1)"
+        xcrun simctl install "$SIM_ID" build/Build/Products/Debug-iphonesimulator/HelloWorld.app
         xcrun simctl launch "$SIM_ID" com.coder.demo.helloworld
       - |
         if [ -n "${CODER_WORKSPACE_NAME:-}" ]; then
