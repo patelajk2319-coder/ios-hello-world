@@ -34,7 +34,9 @@ tasks:
         xcodebuild -project HelloWorld.xcodeproj -scheme HelloWorld \
           -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath build build
         xcrun simctl boot "$SIM_ID" 2>/dev/null || true
-        open -a Simulator
+        # Not required for install/launch — only opens the GUI window, so a
+        # missing/renamed app here shouldn't fail the task.
+        open -a Simulator 2>/dev/null || echo "[warn] couldn't open the Simulator GUI — app may still be installed/launched headlessly"
         xcrun simctl install "$SIM_ID" build/Build/Products/Debug-iphonesimulator/HelloWorld.app
         xcrun simctl launch "$SIM_ID" com.coder.demo.helloworld
       - |
